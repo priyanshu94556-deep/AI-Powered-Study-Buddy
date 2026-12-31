@@ -1,6 +1,7 @@
 .env
 __pycache__/
 .venv/
-
+venv/
+study_buddy.db
 firebase-credentials.json
 .streamlit/secrets.toml

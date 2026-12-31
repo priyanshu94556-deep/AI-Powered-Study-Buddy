@@ -33,13 +33,13 @@ console = Console(highlight=False)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-ACCENT = "bold cyan"
+ACCENT = "bold green"
 TITLE_STYLE = "bold white on #3b82d4"
 ERROR_STYLE = "bold red"
 SUCCESS_STYLE = "bold green"
 MUTED = "dim"
 
-PROMPT_STYLE = Style.from_dict({"": "ansicyan"})
+PROMPT_STYLE = Style.from_dict({"": "ansigreen"})
 
 
 def header():
@@ -48,7 +48,7 @@ def header():
         Panel.fit(
             "[bold white]AI-Powered Study Buddy[/bold white]\n"
             "[dim]Explain  |  Summarize  |  Quiz  |  Flashcards[/dim]",
-            border_style="cyan",
+            border_style="green",
             padding=(1, 4),
         )
     )
@@ -56,27 +56,27 @@ def header():
 
 
 def menu() -> str:
-    console.print(Rule("[cyan]Main Menu[/cyan]"))
+    console.print(Rule("[green]Main Menu[/green]"))
     options = [
-        ("1", "[cyan]Explain[/cyan]   a Concept"),
-        ("2", "[cyan]Summarize[/cyan] Study Notes"),
-        ("3", "[cyan]Quiz[/cyan]      Generate a Quiz"),
-        ("4", "[cyan]Flashcards[/cyan] Generate Flashcards"),
-        ("5", "[cyan]Exit[/cyan]"),
+        ("1", "[green]Explain[/green]   a Concept"),
+        ("2", "[green]Summarize[/green] Study Notes"),
+        ("3", "[green]Quiz[/green]      Generate a Quiz"),
+        ("4", "[green]Flashcards[/green] Generate Flashcards"),
+        ("5", "[green]Exit[/green]"),
     ]
     table = Table(show_header=False, box=box.SIMPLE, padding=(0, 2))
-    table.add_column(style="bold cyan", width=4)
+    table.add_column(style="bold green", width=4)
     table.add_column()
     for key, label in options:
         table.add_row(key, label)
     console.print(table)
-    choice = Prompt.ask("[cyan]Choose an option[/cyan]", choices=["1", "2", "3", "4", "5"])
+    choice = Prompt.ask("[green]Choose an option[/green]", choices=["1", "2", "3", "4", "5"])
     return choice
 
 
 def spinner_ask(message: str, func, *args, **kwargs):
     """Run *func* with a live spinner, return its result."""
-    with console.status(f"[cyan]{message}[/cyan]", spinner="dots"):
+    with console.status(f"[green]{message}[/green]", spinner="dots"):
         return func(*args, **kwargs)
 
 
@@ -88,8 +88,8 @@ def pause():
 # ── Feature: Explain Concept ─────────────────────────────────────────────────
 
 def feature_explain():
-    console.print(Rule("[cyan]Concept Explainer[/cyan]"))
-    topic = Prompt.ask("[cyan]Enter the topic or concept to explain[/cyan]")
+    console.print(Rule("[green]Concept Explainer[/green]"))
+    topic = Prompt.ask("[green]Enter the topic or concept to explain[/green]")
     if not topic.strip():
         console.print("[red]Topic cannot be empty.[/red]")
         return
@@ -97,8 +97,8 @@ def feature_explain():
     levels = ["elementary", "middle school", "high school", "college", "expert"]
     console.print("\nEducation levels:")
     for i, lvl in enumerate(levels, 1):
-        console.print(f"  [cyan]{i}[/cyan]  {lvl}")
-    lvl_choice = IntPrompt.ask("[cyan]Choose level[/cyan]", default=3)
+        console.print(f"  [green]{i}[/green]  {lvl}")
+    lvl_choice = IntPrompt.ask("[green]Choose level[/green]", default=3)
     level = levels[max(1, min(lvl_choice, len(levels))) - 1]
 
     console.print()
@@ -108,7 +108,7 @@ def feature_explain():
             result,
             title=f"[bold]Explanation: {topic}[/bold]",
             subtitle=f"[dim]Level: {level}[/dim]",
-            border_style="cyan",
+            border_style="green",
             padding=(1, 2),
         )
     )
@@ -118,7 +118,7 @@ def feature_explain():
 # ── Feature: Summarize Notes ─────────────────────────────────────────────────
 
 def feature_summarize():
-    console.print(Rule("[cyan]Notes Summarizer[/cyan]"))
+    console.print(Rule("[green]Notes Summarizer[/green]"))
     console.print("[dim]Paste your notes below. Enter a line with just 'END' when done.[/dim]\n")
 
     lines = []
@@ -139,8 +139,8 @@ def feature_summarize():
     styles = ["bullet", "paragraph", "outline"]
     console.print("\nSummary styles:")
     for i, s in enumerate(styles, 1):
-        console.print(f"  [cyan]{i}[/cyan]  {s}")
-    s_choice = IntPrompt.ask("[cyan]Choose style[/cyan]", default=1)
+        console.print(f"  [green]{i}[/green]  {s}")
+    s_choice = IntPrompt.ask("[green]Choose style[/green]", default=1)
     style = styles[max(1, min(s_choice, 3)) - 1]
 
     console.print()
@@ -160,17 +160,17 @@ def feature_summarize():
 # ── Feature: Quiz ─────────────────────────────────────────────────────────────
 
 def feature_quiz():
-    console.print(Rule("[cyan]Quiz Generator[/cyan]"))
-    topic = Prompt.ask("[cyan]Enter the topic for the quiz[/cyan]")
+    console.print(Rule("[green]Quiz Generator[/green]"))
+    topic = Prompt.ask("[green]Enter the topic for the quiz[/green]")
     if not topic.strip():
         console.print("[red]Topic cannot be empty.[/red]")
         return
 
-    num = IntPrompt.ask("[cyan]Number of questions[/cyan]", default=5)
+    num = IntPrompt.ask("[green]Number of questions[/green]", default=5)
     num = max(1, min(num, 15))
 
     q_type = Prompt.ask(
-        "[cyan]Quiz type[/cyan]",
+        "[green]Quiz type[/green]",
         choices=["mcq", "short"],
         default="mcq",
     )
@@ -192,13 +192,13 @@ def _run_quiz(questions: list[QuizQuestion], q_type: str):
     console.print(Rule(f"[bold]Quiz — {total} questions[/bold]"))
 
     for q in questions:
-        console.print(f"\n[bold cyan]Q{q.number}.[/bold cyan] {q.question}")
+        console.print(f"\n[bold green]Q{q.number}.[/bold green] {q.question}")
 
         if q_type == "mcq" and q.options:
             for opt in q.options:
-                console.print(f"   [cyan]{opt.label})[/cyan] {opt.text}")
+                console.print(f"   [green]{opt.label})[/green] {opt.text}")
             user_ans = Prompt.ask(
-                "   [cyan]Your answer[/cyan]",
+                "   [green]Your answer[/green]",
                 choices=[o.label for o in q.options],
             ).upper()
             correct = q.correct_answer.upper()
@@ -211,9 +211,9 @@ def _run_quiz(questions: list[QuizQuestion], q_type: str):
                 console.print(f"   [dim]{q.explanation}[/dim]")
 
         else:  # short answer
-            user_ans = Prompt.ask("   [cyan]Your answer[/cyan]")
+            user_ans = Prompt.ask("   [green]Your answer[/green]")
             console.print(f"   [green]Model answer:[/green] {q.correct_answer}")
-            correct_self = Confirm.ask("   [cyan]Did you get it right?[/cyan]", default=False)
+            correct_self = Confirm.ask("   [green]Did you get it right?[/green]", default=False)
             if correct_self:
                 score += 1
 
@@ -233,9 +233,9 @@ def _run_quiz(questions: list[QuizQuestion], q_type: str):
 # ── Feature: Flashcards ───────────────────────────────────────────────────────
 
 def feature_flashcards():
-    console.print(Rule("[cyan]Flashcard Generator[/cyan]"))
+    console.print(Rule("[green]Flashcard Generator[/green]"))
     source_type = Prompt.ask(
-        "[cyan]Generate from[/cyan]",
+        "[green]Generate from[/green]",
         choices=["topic", "notes"],
         default="topic",
     )
@@ -257,12 +257,12 @@ def feature_flashcards():
             console.print("[red]No notes provided.[/red]")
             return
     else:
-        source = Prompt.ask("[cyan]Enter the topic[/cyan]")
+        source = Prompt.ask("[green]Enter the topic[/green]")
         if not source.strip():
             console.print("[red]Topic cannot be empty.[/red]")
             return
 
-    num = IntPrompt.ask("[cyan]Number of flashcards[/cyan]", default=8)
+    num = IntPrompt.ask("[green]Number of flashcards[/green]", default=8)
     num = max(1, min(num, 20))
 
     console.print()
@@ -285,9 +285,9 @@ def _run_flashcards(cards):
         console.print(
             Panel(
                 f"[bold]{card.term}[/bold]",
-                title=f"[cyan]Card {card.number}/{total}[/cyan]",
+                title=f"[green]Card {card.number}/{total}[/green]",
                 subtitle="[dim]TERM[/dim]",
-                border_style="cyan",
+                border_style="green",
                 padding=(1, 2),
             )
         )
@@ -295,7 +295,7 @@ def _run_flashcards(cards):
         console.print(
             Panel(
                 card.definition,
-                title=f"[cyan]Card {card.number}/{total}[/cyan]",
+                title=f"[green]Card {card.number}/{total}[/green]",
                 subtitle="[dim]DEFINITION[/dim]",
                 border_style="green",
                 padding=(1, 2),
@@ -303,7 +303,7 @@ def _run_flashcards(cards):
         )
         console.print()
 
-    console.print("[green]✓ All flashcards reviewed![/green]")
+    console.print("[green]All flashcards reviewed.[/green]")
 
 
 # ── Entry Point ───────────────────────────────────────────────────────────────

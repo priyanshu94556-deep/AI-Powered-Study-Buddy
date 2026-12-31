@@ -1,125 +1,59 @@
 """
-Firebase Authentication wrapper using pyrebase4 (REST API).
-
-Handles email/password sign-up, sign-in, sign-out, and password-reset.
-All functions return a plain dict or raise a RuntimeError with a
-clean, user-readable message — never raw Firebase JSON.
+Authentication: Firebase Auth when configured, otherwise local accounts.
 """
 
-import re
-import streamlit as st
-
-# ── Lazy initialisation ───────────────────────────────────────────────────────
-# pyrebase is initialised once per Streamlit session and cached in st.session_state.
-
-def _get_firebase_app():
-    """Return a cached pyrebase Firebase app, initialised from st.secrets."""
-    if "pyrebase_app" not in st.session_state:
-        import pyrebase  # lazy import so non-auth pages don't pay the cost
-
-        config = {
-            "apiKey":            st.secrets["firebase"]["api_key"],
-            "authDomain":        st.secrets["firebase"]["auth_domain"],
-            "projectId":         st.secrets["firebase"]["project_id"],
-            "storageBucket":     st.secrets["firebase"].get("storage_bucket", ""),
-            "messagingSenderId": st.secrets["firebase"].get("messaging_sender_id", ""),
-            "appId":             st.secrets["firebase"]["app_id"],
-            "databaseURL":       st.secrets["firebase"].get("database_url", ""),
-        }
-        st.session_state.pyrebase_app = pyrebase.initialize_app(config)
-
-    return st.session_state.pyrebase_app
+from study_buddy import local_db
+from study_buddy.firebase_setup import get_pyrebase_auth, is_firebase_configured
 
 
-def _auth():
-    """Return the pyrebase Auth object."""
-    return _get_firebase_app().auth()
-
-
-# ── Error helpers ─────────────────────────────────────────────────────────────
-
-_ERROR_MAP = {
-    "EMAIL_EXISTS":             "An account with this email already exists.",
-    "EMAIL_NOT_FOUND":          "No account found with that email address.",
-    "INVALID_PASSWORD":         "Incorrect password. Please try again.",
-    "INVALID_EMAIL":            "That doesn't look like a valid email address.",
-    "WEAK_PASSWORD":            "Password must be at least 6 characters.",
-    "USER_DISABLED":            "This account has been disabled.",
-    "TOO_MANY_ATTEMPTS_TRY_LATER": "Too many failed attempts. Please try again later.",
-    "INVALID_LOGIN_CREDENTIALS": "Incorrect email or password.",
-    "INVALID_ID_TOKEN":         "Your session has expired. Please sign in again.",
-}
-
-def _friendly(exc: Exception) -> str:
-    msg = str(exc)
-    for key, human in _ERROR_MAP.items():
-        if key in msg:
-            return human
-    # Strip anything that looks like raw JSON
-    clean = re.sub(r'\{.*', '', msg, flags=re.DOTALL).strip(" .'\"")
-    return clean if clean else "An unexpected error occurred. Please try again."
-
-
-# ── Public API ────────────────────────────────────────────────────────────────
-
-def sign_up(email: str, password: str) -> dict:
-    """
-    Create a new account.
-    Returns user dict with keys: uid, email, id_token, refresh_token.
-    Raises RuntimeError on failure.
-    """
-    try:
-        user = _auth().create_user_with_email_and_password(email, password)
-        return {
-            "uid":           user["localId"],
-            "email":         user["email"],
-            "id_token":      user["idToken"],
-            "refresh_token": user["refreshToken"],
-        }
-    except Exception as exc:
-        raise RuntimeError(_friendly(exc)) from exc
+def _firebase_error(exc: Exception) -> RuntimeError:
+    text = str(exc)
+    if "EMAIL_EXISTS" in text:
+        return RuntimeError("An account with this email already exists. Please sign in instead.")
+    if "INVALID_PASSWORD" in text or "INVALID_LOGIN_CREDENTIALS" in text:
+        return RuntimeError("Incorrect email or password. Please try again.")
+    if "EMAIL_NOT_FOUND" in text:
+        return RuntimeError("No account found with this email. Please sign up first.")
+    if "WEAK_PASSWORD" in text:
+        return RuntimeError("Password is too weak. Use at least 6 characters.")
+    if "INVALID_EMAIL" in text:
+        return RuntimeError("That email address does not look valid.")
+    return RuntimeError("Authentication failed. Please check your details and try again.")
 
 
 def sign_in(email: str, password: str) -> dict:
-    """
-    Sign in an existing account.
-    Returns user dict with keys: uid, email, id_token, refresh_token.
-    Raises RuntimeError on failure.
-    """
-    try:
-        user = _auth().sign_in_with_email_and_password(email, password)
-        return {
-            "uid":           user["localId"],
-            "email":         user["email"],
-            "id_token":      user["idToken"],
-            "refresh_token": user["refreshToken"],
-        }
-    except Exception as exc:
-        raise RuntimeError(_friendly(exc)) from exc
+    email = email.strip().lower()
+    if is_firebase_configured():
+        try:
+            user = get_pyrebase_auth().sign_in_with_email_and_password(email, password)
+        except Exception as exc:
+            raise _firebase_error(exc)
+        return {"uid": user["localId"], "email": user.get("email", email)}
+    return local_db.verify_user(email, password)
+
+
+def sign_up(email: str, password: str) -> dict:
+    email = email.strip().lower()
+    if len(password) < 6:
+        raise RuntimeError("Password must be at least 6 characters.")
+    if is_firebase_configured():
+        try:
+            user = get_pyrebase_auth().create_user_with_email_and_password(email, password)
+        except Exception as exc:
+            raise _firebase_error(exc)
+        return {"uid": user["localId"], "email": user.get("email", email)}
+    return local_db.create_user(email, password)
 
 
 def send_password_reset(email: str) -> None:
-    """
-    Send a password-reset email.
-    Raises RuntimeError on failure.
-    """
-    try:
-        _auth().send_password_reset_email(email)
-    except Exception as exc:
-        raise RuntimeError(_friendly(exc)) from exc
-
-
-def refresh_token(refresh_tok: str) -> dict:
-    """
-    Refresh an expired id_token.
-    Returns updated dict with id_token and refresh_token.
-    Raises RuntimeError on failure.
-    """
-    try:
-        refreshed = _auth().refresh(refresh_tok)
-        return {
-            "id_token":      refreshed["idToken"],
-            "refresh_token": refreshed["refreshToken"],
-        }
-    except Exception as exc:
-        raise RuntimeError(_friendly(exc)) from exc
+    email = email.strip().lower()
+    if is_firebase_configured():
+        try:
+            get_pyrebase_auth().send_password_reset_email(email)
+        except Exception as exc:
+            raise _firebase_error(exc)
+        return
+    raise RuntimeError(
+        "Password reset by email needs Firebase. In local mode, sign in with the "
+        "demo account from the README or create a new account."
+    )

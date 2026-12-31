@@ -1,128 +1,119 @@
-# 🎓 AI-Powered Study Buddy
+# AI Study Buddy - Personalized Learning Assistant
 
-An interactive command-line study assistant powered by **Google Gemini AI**.  
-It explains complex concepts in plain language, summarizes your notes, generates quizzes, and creates flashcards — on demand.
-
----
+A Streamlit web app powered by **NVIDIA NIM**. It explains concepts in plain
+language, summarizes notes, generates quizzes and flashcards, and - after
+login - adds tasks, a study plan, notes, analytics, an AI study coach and
+history with date and time.
 
 ## Features
 
-| Feature | What it does |
-|---|---|
-| 💡 **Concept Explainer** | Explains any topic at your chosen education level (elementary → expert) with analogies |
-| 📝 **Notes Summarizer** | Condenses pasted notes into bullet points, a paragraph, or a structured outline |
-| ❓ **Quiz Generator** | Creates multiple-choice or short-answer quizzes with instant scoring and explanations |
-| 🃏 **Flashcard Generator** | Produces interactive term/definition flashcard decks from a topic or your own notes |
+**As a guest:** Dashboard (Explain, Summarize, Quiz, Flashcards),
+AI Flashcards, AI Quiz, AI Study Coach, About.
 
----
+**After Login / Sign Up:** everything above, plus My Tasks, Study Plan,
+Notes, Analytics (task completion, study time, study streak, quiz scores)
+and History of past AI sessions.
 
-## Requirements
+## Run it (Windows)
 
-- Python **3.10+**
-- A free **Google Gemini API key** → [Get one here](https://aistudio.google.com/app/apikey)
-
----
-
-## Setup
-
-```bash
-# 1. Clone / download the project
-cd "mai project"
-
-# 2. (Recommended) Create a virtual environment
+```bat
+cd ai-study-buddy
 python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # macOS / Linux
-
-# 3. Install dependencies
+venv\Scripts\activate
 pip install -r requirements.txt
-
-# 4. Configure your API key
-copy .env.example .env         # Windows
-# cp .env.example .env         # macOS / Linux
-
-# Edit .env and replace the placeholder with your real Gemini key:
-# GEMINI_API_KEY=AIza...
+copy .env.example .env
 ```
 
----
+Now open `.env` and paste your NVIDIA API key:
 
-## Running the App
+```
+NVIDIA_API_KEY=your_nvidia_api_key_here
+```
+
+Then start the app - it opens in your browser:
+
+```bat
+streamlit run app.py
+```
+
+## Run it (macOS / Linux)
+
+```bash
+cd ai-study-buddy
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# edit .env and paste your NVIDIA API key
+streamlit run app.py
+```
+
+## Check your API key first (optional)
+
+```bash
+python test_nvidia.py
+```
+
+It should print `Hello!`. The key is always read from `.env` - it is never
+written in the code, so any key you generate on the NVIDIA platform works
+as long as you paste it into `.env`. A **free** NVIDIA API key is enough;
+no paid plan is needed. The default model is `openai/gpt-oss-120b` from
+the free NVIDIA API Catalog (the older `openai/gpt-oss-20b` was retired by
+NVIDIA). To use a different NVIDIA model, set `NVIDIA_MODEL` in `.env`.
+
+## Login, Sign Up and Firebase
+
+Authentication and the database are built for **Firebase Auth + Firestore**.
+Add your Firebase values in `.streamlit/secrets.toml`
+(copy `.streamlit/secrets.toml.example` and fill it in) and the app uses
+Firebase automatically.
+
+Until Firebase secrets are added, the app runs in **local mode** so nothing
+is blocked: accounts and data are stored in `study_buddy.db` on your own
+computer, and every feature works the same way.
+
+Demo account for local mode:
+
+- Email: `demo@studybuddy.local`
+- Password: `study123`
+
+You can also create your own account with Sign Up. Password reset by email
+needs Firebase.
+
+## Command-line version
+
+The original terminal version is still here:
 
 ```bash
 python main.py
 ```
 
-You will see an interactive menu:
+## Project structure
 
 ```
-┌──────────────────────────────────────────┐
-│   🎓  AI-Powered Study Buddy             │
-│   Explain · Summarize · Quiz · Flashcards│
-└──────────────────────────────────────────┘
-
-──────────────── Main Menu ────────────────
-  1   💡 Explain a Concept
-  2   📝 Summarize Study Notes
-  3   ❓ Generate a Quiz
-  4   🃏 Generate Flashcards
-  5   ❌ Exit
+ai-study-buddy/
+|-- app.py                          Streamlit web app (UI)
+|-- main.py                         Terminal version
+|-- test_nvidia.py                  API key check
+|-- requirements.txt
+|-- .env.example                    Copy to .env, add NVIDIA_API_KEY
+|-- .streamlit/
+|   |-- config.toml                 App theme colours
+|   `-- secrets.toml.example        Copy to secrets.toml for Firebase
+`-- study_buddy/
+    |-- ai_engine.py                NVIDIA NIM API wrapper
+    |-- explainer.py                Concept explanations
+    |-- summarizer.py               Notes summaries
+    |-- quiz_generator.py           Quiz generation and parsing
+    |-- flashcard_generator.py      Flashcard generation and parsing
+    |-- auth.py                     Login / Sign Up (Firebase or local)
+    |-- storage.py                  Tasks, notes, plan, history, analytics
+    |-- firebase_setup.py           Firebase detection and clients
+    `-- local_db.py                 Local fallback database (SQLite)
 ```
-
----
-
-## Project Structure
-
-```
-mai project/
-├── main.py                        # Entry point — Rich terminal UI
-├── requirements.txt               # Python dependencies
-├── .env.example                   # API key template
-├── .env                           # Your actual API key (never commit this)
-└── study_buddy/
-    ├── __init__.py
-    ├── ai_engine.py               # Gemini API wrapper
-    ├── explainer.py               # Concept explanation logic
-    ├── summarizer.py              # Notes summarization logic
-    ├── quiz_generator.py          # Quiz generation & parsing
-    └── flashcard_generator.py     # Flashcard generation & parsing
-```
-
----
-
-## Example Usage
-
-### Explain a Concept
-> Topic: `Photosynthesis` | Level: `middle school`  
-> → Plain-English explanation with analogy + "In short:" summary
-
-### Summarize Notes
-> Paste notes about the French Revolution  
-> → Bullet-point key facts in seconds
-
-### Generate a Quiz
-> Topic: `World War II` | 5 MCQ questions  
-> → Interactive quiz with instant feedback and explanations
-
-### Flashcards
-> Topic: `Python data structures` | 8 cards  
-> → Flip-style term → definition review session
-
----
-
-## Dependencies
-
-| Package | Purpose |
-|---|---|
-| `google-generativeai` | Gemini AI API client |
-| `rich` | Beautiful terminal UI (panels, tables, spinners) |
-| `prompt_toolkit` | Advanced input handling |
-| `python-dotenv` | `.env` file loading |
-
----
 
 ## Notes
 
-- The app uses **Gemini 1.5 Flash** — fast and free-tier friendly.
-- Your API key is stored locally in `.env` and never leaves your machine.
+- Python 3.10 or newer.
 - Internet connection is required for AI responses.
+- Never share your `.env` file or paste your API key into code files.

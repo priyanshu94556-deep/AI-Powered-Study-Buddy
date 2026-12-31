@@ -1,1 +1,1 @@
-# AI-Powered Study Buddy package
+"""AI Study Buddy package."""

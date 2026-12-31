@@ -1,36 +1,28 @@
-"""
-Notes Summarizer — condenses study notes into key points.
-"""
+"""Notes summarizer."""
 
-from .ai_engine import ask
+from study_buddy.ai_engine import ask
+
+_STYLE_INSTRUCTIONS = {
+    "bullet": "Summarise as clear bullet points of the key facts, one fact per bullet.",
+    "paragraph": "Summarise as one or two short, easy-to-read paragraphs.",
+    "outline": (
+        "Summarise as a structured outline with main headings and "
+        "indented sub-points under each heading."
+    ),
+}
 
 
 def summarize_notes(notes: str, style: str = "bullet") -> str:
-    """
-    Summarize the provided *notes*.
+    instruction = _STYLE_INSTRUCTIONS.get(style, _STYLE_INSTRUCTIONS["bullet"])
+    prompt = f"""Summarise the study notes below for a student revising for an exam.
 
-    Styles:
-        'bullet'    — concise bullet-point key facts
-        'paragraph' — a short prose summary
-        'outline'   — hierarchical topic outline
-    """
-    style_instructions = {
-        "bullet": "Produce a concise bullet-point list of the most important facts and ideas. "
-                  "Each bullet should be a single sentence.",
-        "paragraph": "Write a clear, flowing summary in 3-5 sentences. "
-                     "Capture the main ideas without unnecessary detail.",
-        "outline": "Create a hierarchical outline (main topics with sub-points) "
-                   "that organises all key information.",
-    }
-    instruction = style_instructions.get(style, style_instructions["bullet"])
-    prompt = f"""You are an expert academic summarizer.
-Read the following study notes and produce a summary.
+{instruction}
+Keep every important fact, date, name and definition. Remove repetition.
+Do not add information that is not in the notes.
+Do not use markdown code blocks.
 
-STYLE: {instruction}
-
---- NOTES START ---
+Notes:
+---
 {notes}
---- NOTES END ---
-
-Only output the summary itself. Do not add any commentary or preamble."""
+---"""
     return ask(prompt)
