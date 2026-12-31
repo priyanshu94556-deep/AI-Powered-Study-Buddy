@@ -276,10 +276,16 @@ button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
 }
 div[data-testid="stMetric"] {
     background: #FFFFFF; border: 1px solid #E7DCCB; border-top: 3px solid #0E6B5C;
-    border-radius: 12px; padding: 16px 14px;
+    border-radius: 12px; padding: 16px 14px; color: #14342F !important;
 }
-div[data-testid="stMetricValue"] {
-    font-family: Georgia, "Times New Roman", serif; color: #14342F !important;
+div[data-testid="stMetricLabel"], div[data-testid="stMetricLabel"] p,
+div[data-testid="stMetricLabel"] div {
+    color: #3F4F47 !important; font-weight: 700 !important;
+}
+div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] div {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-weight: 800; color: #10251F !important;
+    font-variant-numeric: tabular-nums;
 }
 .tag {
     display: inline-block; background: #E2EFE9; color: #0A4F43; border-radius: 20px;
@@ -309,7 +315,10 @@ h1, h2, h3 { color: #F2EFE4; }
     box-shadow: none;
 }
 .metric-card .mc-value, .action-tile-label, .item-title,
-.note-card h4, div[data-testid="stMetricValue"] { color: #F2EFE4 !important; }
+.note-card h4, div[data-testid="stMetricValue"],
+div[data-testid="stMetricValue"] div { color: #F2EFE4 !important; }
+div[data-testid="stMetricLabel"], div[data-testid="stMetricLabel"] p,
+div[data-testid="stMetricLabel"] div { color: #9DB4A6 !important; }
 .metric-card .mc-label, .action-tile-desc, .item-meta,
 .note-card p, .fc-counter { color: #9DB4A6; }
 .task-done, .session-done { background: #16241C; border-color: #2E4A3A; }
@@ -438,8 +447,14 @@ def esc(text) -> str:
 
 
 def rich_text(text) -> str:
-    """Escape AI / user text, then keep line breaks."""
-    return esc(text).replace("\n", "<br>")
+    """Escape AI / user text, keep line breaks, render **bold** as bold
+    so raw markdown stars never show in AI results."""
+    import re as _re
+
+    safe = esc(text)
+    safe = _re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", safe)
+    safe = _re.sub(r"(?m)^#{1,6}\s+", "", safe)
+    return safe.replace("\n", "<br>")
 
 
 def _go(page: str) -> None:
@@ -1160,6 +1175,7 @@ elif page == "AI Quiz":
                             f"{o.label}) {o.text}" for o in q.options if o.label == lbl
                         ),
                         label_visibility="collapsed",
+                        index=None,
                         key=f"quiz_radio_{question.number}",
                     )
                     st.session_state.quiz_answers[question.number] = choice
@@ -1194,7 +1210,7 @@ elif page == "AI Quiz":
                     )
                     st.markdown(
                         f"<div class='{cls}'><strong>{verdict} - Q{question.number}:</strong> "
-                        f"{esc(question.question)}<br>Your answer: <strong>{esc(user_ans)}</strong>"
+                        f"{esc(question.question)}<br>Your answer: <strong>{esc(user_ans or 'Not answered')}</strong>"
                         f" | Correct: <strong>{esc(correct_text)}</strong></div>",
                         unsafe_allow_html=True,
                     )
